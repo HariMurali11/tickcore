@@ -17,7 +17,8 @@ enum class RiskReject : std::uint8_t {
     KillSwitchActive,
     MaxQtyExceeded,
     MaxNotionalExceeded,
-    PriceCollarBreached
+    PriceCollarBreached,
+    InvalidPrice
 };
 
 class PreTradeRiskGate {
@@ -30,7 +31,9 @@ public:
     RiskReject check(std::int64_t price, std::uint32_t qty, std::int64_t ref_price) const noexcept {
         if (killed_.load(std::memory_order_acquire)) return RiskReject::KillSwitchActive;
         if (qty == 0 || qty > cfg_.max_order_qty) return RiskReject::MaxQtyExceeded;
-        if (price * static_cast<std::int64_t>(qty) > cfg_.max_notional) {
+        if (price <= 0) return RiskReject::InvalidPrice;
+        // Divide instead of multiplying so a huge price cannot overflow.
+        if (price > cfg_.max_notional / static_cast<std::int64_t>(qty)) {
             return RiskReject::MaxNotionalExceeded;
         }
         if (ref_price > 0 && std::abs(price - ref_price) > cfg_.max_collar_ticks) {

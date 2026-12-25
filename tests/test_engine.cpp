@@ -46,6 +46,13 @@ int main() {
     CHECK(book.best_bid() == 0);
     CHECK(book.order_count() == 1);
 
+    // Duplicate live IDs and bad prices are rejected
+    CHECK(book.add_order(2, tickcore::Side::Sell, 10030, 5) == 0);
+    CHECK(book.order_count() == 1);
+    tickcore::PreTradeRiskGate gate{tickcore::RiskConfig{}};
+    CHECK(gate.check(-1, 10, 0) == tickcore::RiskReject::InvalidPrice);
+    CHECK(gate.check(1LL << 62, 4, 0) == tickcore::RiskReject::MaxNotionalExceeded);
+
     std::cout << "All tickcore tests passed.\n";
     return 0;
 }

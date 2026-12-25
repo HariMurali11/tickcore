@@ -73,7 +73,7 @@ public:
           best_ask_idx_(kInvalidIdx) {}
 
     std::uint32_t add_order(std::uint64_t id, Side side, std::int64_t price, std::uint32_t qty) noexcept {
-        if (price < min_price_ || price > max_price_ || id >= id_index_.size() || qty == 0) {
+        if (price < min_price_ || price > max_price_ || id >= id_index_.size() || id_index_[id] != nullptr || qty == 0) {
             return 0;
         }
         const std::size_t tick = to_tick(price);

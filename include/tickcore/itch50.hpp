@@ -44,6 +44,26 @@ struct ItchEvent {
 
 // Zero-copy NASDAQ ITCH 5.0 wire-format decoder
 class Itch50Decoder {
+    static std::size_t skip_length(char type) noexcept {
+        switch (type) {
+            case 'S': case 'W': return 12;
+            case 'B': return 19;
+            case 'Y': case 'N': return 20;
+            case 'h': return 21;
+            case 'H': return 25;
+            case 'L': return 26;
+            case 'K': return 28;
+            case 'V': case 'J': case 'U': return 35;
+            case 'C': return 36;
+            case 'R': return 39;
+            case 'F': case 'Q': return 40;
+            case 'P': return 44;
+            case 'O': return 48;
+            case 'I': return 50;
+            default: return 0;
+        }
+    }
+
 public:
     static std::size_t decode(const std::uint8_t* data, std::size_t len, ItchEvent& out) noexcept {
         if (len < 1) return 0;
@@ -78,8 +98,13 @@ public:
                 out.shares = read_be32(data + 19);
                 return 31;
             }
-            default:
-                return 0;
+            default: {
+                // Skip other ITCH 5.0 messages by their fixed length so a real feed keeps flowing.
+                const std::size_t n = skip_length(msg_type);
+                if (n == 0 || len < n) return 0;
+                out.type = msg_type;
+                return n;
+            }
         }
     }
 };
